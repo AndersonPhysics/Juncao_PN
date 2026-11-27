@@ -576,7 +576,7 @@ function drawJV(r){
     if(Jph>0) draw(function(v){return J0*(Math.exp(v/kT)-1);},C.faint,1.5);
     draw(r.J,Jph>0?C.gold:C.e,3,true);
     var Jop=r.J(r.V)*1e3; if(Jop<=top&&Jop>=bot){c.save();c.fillStyle="#fff";c.shadowColor="#fff";c.shadowBlur=12;c.beginPath();c.arc(X(r.V),Y(Jop),5.5,0,7);c.fill();c.restore();}
-    if(r.Voc&&r.Voc<=vmax){c.strokeStyle=C.red;c.lineWidth=1.6;c.beginPath();c.arc(X(r.Voc),Y(0),6,0,7);c.stroke();lab(c,"V","oc",X(r.Voc),Y(0)-15,C.red,13,"center");}
+    if(r.Voc&&r.Voc<=vmax){c.strokeStyle=C.red;c.lineWidth=1.6;c.beginPath();c.arc(X(r.Voc),Y(0),6,0,7);c.stroke();lab(c,"V","oc",X(r.Voc)+9,Y(0)+15,C.red,13,"left");}
   } else {
     var lt=0, lb=Math.floor(Math.log10(J0))-1; if(lb>-4) lb=-12;
     Y=function(lj){return T+(lt-lj)/(lt-lb)*(B-T);};
