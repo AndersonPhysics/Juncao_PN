@@ -38,7 +38,7 @@ h1 .pn{background:linear-gradient(90deg,var(--h),#FFD27A 50%,var(--e));-webkit-b
 .full{grid-column:1/-1}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 canvas{display:block;width:100%}
-#cvLive{height:420px;border-radius:12px;background:radial-gradient(ellipse at 50% 30%,#14213D 0%,#0D172C 70%)}
+#cvLive{cursor:pointer;height:420px;border-radius:12px;background:radial-gradient(ellipse at 50% 30%,#14213D 0%,#0D172C 70%)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 2px 2px}
 .chip{background:rgba(202,220,252,.07);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--muted);white-space:nowrap}
 .chip b{color:var(--text);font-weight:600;margin-left:4px;font-variant-numeric:tabular-nums}
@@ -714,7 +714,19 @@ $("bEx1").addEventListener("click",function(){apply({lNA:17,lND:15,V:0,T:300});}
 $("bZero").addEventListener("click",function(){apply({V:0});});
 $("bLin").addEventListener("click",function(){st.log=false;$("bLin").setAttribute("aria-pressed","true");$("bLog").setAttribute("aria-pressed","false");});
 $("bLog").addEventListener("click",function(){st.log=true;$("bLin").setAttribute("aria-pressed","false");$("bLog").setAttribute("aria-pressed","true");});
-$("bPause").addEventListener("click",function(){paused=!paused;this.textContent=paused?"▶":"❚❚";});
+function setPaused(v){paused=v; reduceHint=false; $("bPause").textContent=paused?"▶":"❚❚"; $("bPause").title=paused?"Animar":"Pausar a animação";}
+$("bPause").addEventListener("click",function(){setPaused(!paused);});
+$("cvLive").addEventListener("click",function(){if(paused) setPaused(false);});
+var reduceHint=false;
+if(reduce){paused=true; reduceHint=true; $("bPause").textContent="▶"; $("bPause").title="Animar";}
+function drawHint(){
+  var cv=$("cvLive"), c=cv.getContext("2d"), w=cv.clientWidth, h=cv.clientHeight;
+  var l1="Animação pausada: o sistema pede menos movimento.", l2="Toque aqui ou em ▶ para animar.";
+  c.font="600 14px "+FONT; var tw=Math.min(w-24,Math.max(c.measureText(l1).width,c.measureText(l2).width)+32);
+  c.save(); c.fillStyle="rgba(11,19,36,.88)"; c.strokeStyle="rgba(242,201,76,.6)"; c.lineWidth=1.2;
+  var x=(w-tw)/2, y=h/2-34; c.beginPath(); if(c.roundRect) c.roundRect(x,y,tw,62,12); else c.rect(x,y,tw,62); c.fill(); c.stroke(); c.restore();
+  txt(c,l1,w/2,h/2-12,C.text,w<520?12.5:14,"center","middle",600); txt(c,l2,w/2,h/2+12,C.gold,w<520?12.5:14,"center","middle",700);
+}
 $("bFull").addEventListener("click",function(){var el=$("hero"); if(document.fullscreenElement) document.exitFullscreen(); else if(el.requestFullscreen) el.requestFullscreen();});
 $("sLED").addEventListener("input",function(e){setLED(+e.target.value);});
 $("bLEDreset").addEventListener("click",function(){LEDS.forEach(function(l){l.Vth=null;l.off=0.10+rnd(-0.03,0.03);}); setLED(0);});
@@ -728,8 +740,9 @@ function frame(t){
   var sd={mat:st.mat,lNA:disp.lNA,lND:disp.lND,T:disp.T,V:disp.V,light:st.light,Jph:disp.Jph};
   var r=model(sd);
   if(resetSoon){resetParticles(r); resetSoon=false;}
-  if(!paused&&!reduce) stepParticles(r,dt);
+  if(!paused) stepParticles(r,dt);
   drawLive(r,t);
+  if(paused&&reduceHint) drawHint();
   var key=[st.mat,dec(disp.lNA,3),dec(disp.lND,3),dec(disp.T,1),dec(disp.V,4),st.light,dec(disp.Jph,2),st.log,document.body.clientWidth].join("|");
   if(key!==lastKey){ lastKey=key; drawRho(r); drawE(r); var chips=drawJV(r); numbers(model(st));
     var jv=[["J no ponto",cur(model(st).J(st.V)),false]].concat(chips);
