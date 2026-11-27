@@ -11,6 +11,7 @@ Simulador interativo da junção p-n, feito como material de apoio da aula
 - **Curva J–V** em escala linear ou logarítmica, com V<sub>oc</sub>, o retângulo de potência máxima e o fator de forma da célula solar.
 - **ρ(x) e ℰ(x)** na aproximação de depleção, com V<sub>bi</sub>, W, x<sub>p</sub>, x<sub>n</sub>, |ℰ<sub>max</sub>|, n<sub>i</sub> e J<sub>0</sub>.
 - **Bancada de LEDs:** quatro LEDs (940, 630, 525 e 470 nm); a tensão de limiar contra a frequência dá uma reta de inclinação h/q.
+- **Sua medida:** digite as tensões de limiar medidas com LEDs de verdade (e o λ de cada um). A reta, o h e a diferença para o valor aceito saem na hora, no mesmo gráfico do modelo. As medidas ficam salvas no navegador.
 - **Prevejam e provem:** seis desafios para responder antes de testar no simulador.
 
 ## Modelo

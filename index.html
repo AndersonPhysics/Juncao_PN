@@ -99,6 +99,24 @@ details.more[open] summary::before{content:'▾ '}
 #cvPlanck{height:240px}
 .hres{margin-top:8px;font-size:14px;color:var(--muted)}
 .hres b{color:var(--gold);font-family:var(--serif);font-size:20px}
+.hres b.w{color:#FFFFFF}
+.pleg{display:flex;gap:16px;font-size:12.5px;color:var(--muted);margin:6px 2px 0}
+.dot.mod{background:var(--gold);box-shadow:0 0 6px var(--gold)}
+.dot.med{border:2.5px solid #fff;width:12px;height:12px}
+.exp{margin-top:16px;border-top:1px dashed var(--line);padding-top:12px}
+.exp h3{font-family:var(--serif);font-size:18px;margin:0 0 8px;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
+.exp h3 small{font-family:var(--sans);font-size:12.5px;color:var(--muted);font-weight:500}
+.tw{overflow-x:auto}
+table.mt{border-collapse:collapse;width:100%;max-width:760px;font-size:14px}
+table.mt th{font-weight:500;color:var(--muted);font-size:12.5px;text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.mt td{padding:5px 6px;border-bottom:1px solid rgba(36,52,90,.6);white-space:nowrap;font-variant-numeric:tabular-nums}
+table.mt input{font-family:var(--sans);font-size:15px;color:var(--text);background:rgba(202,220,252,.06);border:1px solid var(--line);border-radius:8px;padding:6px 8px;width:84px}
+table.mt input.nm{width:72px}
+table.mt input.nome{width:124px}
+table.mt input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(242,201,76,.18)}
+table.mt .sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+table.mt .x{padding:4px 9px;font-size:13px}
+table.mt .neg{color:#9FD3FF} table.mt .pos{color:#FFB0B0}
 /* quiz */
 .quiz{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:12px}
 .q{background:rgba(202,220,252,.04);border:1px solid var(--line);border-radius:14px;padding:12px 13px;display:flex;flex-direction:column;gap:8px}
@@ -120,6 +138,8 @@ footer{margin-top:18px}
   .grid{grid-template-columns:1fr}
   .hero,.side{grid-column:1/-1}
   .two,.bench{grid-template-columns:1fr}
+  table.mt input{width:70px;font-size:16px} table.mt input.nm{width:62px} table.mt input.nome{width:84px}
+  table.mt th,table.mt td{padding:4px 3px}
   #cvLive{height:330px}
 }
 @media (max-width:520px){
@@ -224,8 +244,18 @@ footer{margin-top:18px}
         </div>
         <div>
           <canvas id="cvPlanck" aria-label="Tensão de limiar contra frequência"></canvas>
+          <div class="pleg"><span><i class="dot mod"></i>modelo</span><span><i class="dot med"></i>sua medida</span></div>
           <div class="hres" id="hres">Acenda os quatro LEDs para medir h.</div>
         </div>
+      </div>
+      <div class="exp">
+        <h3>Sua medida <small>anote a tensão no LED quando ele começa a acender; a reta e o h saem na hora</small></h3>
+        <div class="tw"><table class="mt">
+          <thead><tr><th>LED</th><th>λ (nm)</th><th>V medido (V)</th><th>hν/q</th><th>V − hν/q</th><th></th></tr></thead>
+          <tbody id="expBody"></tbody>
+        </table></div>
+        <div class="btns"><button id="bAddLED">+ outro LED</button><button id="bClearExp">Limpar as tensões</button></div>
+        <div class="hres" id="hexp"></div>
       </div>
     </section>
 
@@ -619,12 +649,59 @@ function drawLED(){
   });
 }
 function hexA(hex,a){var n=parseInt(hex.slice(1),16);return "rgba("+(n>>16&255)+","+(n>>8&255)+","+(n&255)+","+Math.max(0,Math.min(1,a))+")";}
+// ----- medidas digitadas -----
+var EXP_KEY="pn_medidas_v1";
+var EXP=[{nome:"infravermelho",nm:940,v:""},{nome:"vermelho",nm:630,v:""},{nome:"verde",nm:525,v:""},{nome:"azul",nm:470,v:""}];
+try{var sv=JSON.parse(localStorage.getItem(EXP_KEY)||"null"); if(sv&&sv.length) EXP=sv;}catch(e){}
+function saveExp(){try{localStorage.setItem(EXP_KEY,JSON.stringify(EXP));}catch(e){}}
+function num(s){ if(s===null||s===undefined) return null; s=String(s).trim().replace(",","."); if(s==="") return null; var x=Number(s); return isFinite(x)?x:null; }
+function nmColor(nm){ // cor aproximada de cada comprimento de onda (IR e UV: violeta, como a câmera do celular costuma mostrar)
+  if(!(nm>0)) return "#9AA8C1"; if(nm>=700) return "#B06CFF"; if(nm<400) return "#9B6BFF";
+  var r=0,g=0,b=0;
+  if(nm<440){r=-(nm-440)/40;b=1;} else if(nm<490){g=(nm-440)/50;b=1;} else if(nm<510){g=1;b=-(nm-510)/20;}
+  else if(nm<580){r=(nm-510)/70;g=1;} else if(nm<645){r=1;g=-(nm-645)/65;} else {r=1;}
+  var f=function(x){return Math.round(255*Math.pow(Math.max(0,x),0.8));};
+  return "rgb("+f(r)+","+f(g)+","+f(b)+")";
+}
+function expPts(){ return EXP.map(function(e){var nm=num(e.nm), v=num(e.v); return (nm>200&&nm<2000&&v>0&&v<6)?{nu:2.99792458e8/(nm*1e-9)/1e14,v:v,col:nmColor(nm),nome:e.nome,nm:nm}:null;}).filter(Boolean); }
+function fit(pts){ var n=pts.length; if(n<2) return null; var sx=0,sy=0,sxx=0,sxy=0,syy=0;
+  pts.forEach(function(p){sx+=p.nu;sy+=p.v;sxx+=p.nu*p.nu;sxy+=p.nu*p.v;syy+=p.v*p.v;});
+  var den=n*sxx-sx*sx; if(Math.abs(den)<1e-12) return null;
+  var m=(n*sxy-sx*sy)/den, b=(sy-m*sx)/n, ssy=syy-sy*sy/n, ssr=0;
+  pts.forEach(function(p){var e=p.v-(m*p.nu+b); ssr+=e*e;});
+  return {m:m,b:b,h:m/1e14*q,n:n,r2:(n>2&&ssy>0)?1-ssr/ssy:null}; }
+function buildExp(){
+  var tb=document.getElementById("expBody"); tb.innerHTML="";
+  EXP.forEach(function(e,i){
+    var tr=document.createElement("tr");
+    tr.innerHTML='<td><span class="sw"></span><input class="nome" aria-label="nome do LED"></td><td><input class="nm" inputmode="decimal" aria-label="comprimento de onda em nm"></td><td><input class="vv" inputmode="decimal" placeholder="ex.: 1,78" aria-label="tensão medida em volts"></td><td class="hn"></td><td class="dv"></td><td><button class="x" title="remover">×</button></td>';
+    var iN=tr.querySelector(".nome"), iL=tr.querySelector(".nm"), iV=tr.querySelector(".vv");
+    iN.value=e.nome; iL.value=e.nm; iV.value=e.v;
+    iN.addEventListener("input",function(){e.nome=iN.value; saveExp(); rowInfo(tr,e);});
+    iL.addEventListener("input",function(){e.nm=iL.value; saveExp(); rowInfo(tr,e);});
+    iV.addEventListener("input",function(){e.v=iV.value; saveExp(); rowInfo(tr,e);});
+    tr.querySelector(".x").addEventListener("click",function(){EXP.splice(i,1); saveExp(); buildExp();});
+    rowInfo(tr,e); tb.appendChild(tr);
+  });
+}
+function rowInfo(tr,e){
+  var nm=num(e.nm), v=num(e.v); tr.querySelector(".sw").style.background=nmColor(nm);
+  var hn=(nm>200&&nm<2000)?hc/nm:null;
+  tr.querySelector(".hn").textContent=hn?dec(hn,2)+" V":"—";
+  var d=tr.querySelector(".dv"); if(hn&&v>0){var dv=v-hn; d.textContent=(dv>=0?"+":"−")+dec(Math.abs(dv),2)+" V"; d.className="dv "+(dv<0?"neg":"pos");} else {d.textContent="—"; d.className="dv";}
+}
+document.getElementById("bAddLED").addEventListener("click",function(){EXP.push({nome:"LED "+(EXP.length+1),nm:"",v:""}); saveExp(); buildExp(); var ins=document.querySelectorAll("#expBody .nm"); if(ins.length) ins[ins.length-1].focus();});
+document.getElementById("bClearExp").addEventListener("click",function(){EXP.forEach(function(e){e.v="";}); saveExp(); buildExp();});
+
 function drawPlanck(){
   var o=prep(document.getElementById("cvPlanck")), c=o.c, w=o.w, h=o.h, L=52,Rr=w-12,T=14,B=h-40;
-  var nu0=2.8,nu1=7.0, v0=0.8,v1=2.8; // 10^14 Hz, V
+  var ep=expPts(), nus=LEDS.map(function(l){return l.nu/1e14;}).concat(ep.map(function(p){return p.nu;}));
+  var vs=[1.0,2.6].concat(ep.map(function(p){return p.v;}));
+  var nu0=Math.floor(Math.min.apply(null,nus)-0.3), nu1=Math.ceil(Math.max.apply(null,nus)+0.3); // 10^14 Hz
+  var v0=Math.floor((Math.min.apply(null,vs)-0.2)*2)/2, v1=Math.ceil((Math.max.apply(null,vs)+0.2)*2)/2; // V
   var X=function(nu){return L+(nu-nu0)/(nu1-nu0)*(Rr-L);}, Y=function(v){return T+(v1-v)/(v1-v0)*(B-T);};
-  for(var n=3;n<=7;n++){line(c,X(n),T,X(n),B,C.grid,1);txt(c,String(n),X(n),B+14,C.muted,11.5,"center","middle");}
-  for(var v=1;v<=2.8;v+=0.5){line(c,L,Y(v),Rr,Y(v),C.grid,1);txt(c,dec(v,1),L-6,Y(v),C.muted,11.5,"right","middle");}
+  for(var n=nu0;n<=nu1;n++){line(c,X(n),T,X(n),B,C.grid,1);txt(c,String(n),X(n),B+14,C.muted,11.5,"center","middle");}
+  for(var v=v0;v<=v1+1e-9;v+=0.5){line(c,L,Y(v),Rr,Y(v),C.grid,1);txt(c,dec(v,1),L-6,Y(v),C.muted,11.5,"right","middle");}
   txt(c,"frequência ν (10¹⁴ Hz)",(L+Rr)/2,B+30,C.muted,12,"center","middle");
   c.save(); c.translate(13,(T+B)/2); c.rotate(-Math.PI/2); txt(c,"V de limiar (V)",0,0,C.muted,12,"center","middle"); c.restore();
   var pts=LEDS.filter(function(l){return l.Vth!==null;}).map(function(l){return [l.nu/1e14,l.Vth,l.col];});
@@ -636,10 +713,30 @@ function drawPlanck(){
     out={h:m/1e14*q, n:n_};
   }
   pts.forEach(function(p){c.save();c.fillStyle=p[2];c.shadowColor=p[2];c.shadowBlur=12;c.beginPath();c.arc(X(p[0]),Y(p[1]),6,0,7);c.fill();c.restore();});
+  // sua medida: anéis brancos e reta branca
+  var fe=fit(ep);
+  if(fe){ c.save(); c.strokeStyle="rgba(232,238,248,.9)"; c.lineWidth=2; c.setLineDash([2,4]); c.beginPath(); c.moveTo(X(nu0),Y(fe.m*nu0+fe.b)); c.lineTo(X(nu1),Y(fe.m*nu1+fe.b)); c.stroke(); c.restore(); }
+  ep.forEach(function(p){c.save();c.strokeStyle="#FFFFFF";c.lineWidth=2.5;c.shadowColor=p.col;c.shadowBlur=10;c.beginPath();c.arc(X(p.nu),Y(p.v),7.5,0,7);c.stroke();c.fillStyle=p.col;c.beginPath();c.arc(X(p.nu),Y(p.v),3.2,0,7);c.fill();c.restore();});
+  expText(ep,fe);
   var el=document.getElementById("hres"), html;
   if(out&&out.n===4){ var err=(out.h/hP-1)*100; html="Inclinação = h/q &nbsp;⇒&nbsp; <b>h ≈ "+dec(out.h/1e-34,2)+" × 10<sup>−34</sup> J·s</b><br>valor exato: 6,626 × 10<sup>−34</sup> J·s (diferença de "+dec(Math.abs(err),0)+" %).";}
   else if(out){ html="Já são "+out.n+" pontos. Acenda os outros LEDs para fechar a reta."; }
   else html="Acenda os quatro LEDs para medir h: a inclinação da reta é h/q.";
+  if(el.__h!==html){el.innerHTML=html; el.__h=html;}
+}
+
+function expText(ep,fe){
+  var el=document.getElementById("hexp"), html;
+  if(!fe){ html=ep.length?"Mais uma tensão e a reta aparece.":"Digite a tensão em que cada LED começou a acender (vírgula ou ponto, tanto faz). Com duas medidas a reta já aparece."; }
+  else{
+    var err=(fe.h/hP-1)*100;
+    html="Sua reta: inclinação h/q &nbsp;⇒&nbsp; <b class=\"w\">h = "+dec(fe.h/1e-34,2)+" × 10<sup>−34</sup> J·s</b><br>"+
+         "Diferença do valor aceito (6,626 × 10<sup>−34</sup>): <b class=\"w\" style=\"font-size:17px\">"+(err>=0?"+":"−")+dec(Math.abs(err),0)+" %</b>"+
+         " · "+fe.n+" LEDs · intercepto "+(fe.b>=0?"+":"−")+dec(Math.abs(fe.b),2)+" V"+(fe.r2!==null?" · R² = "+dec(fe.r2,3):"");
+    var a=ep.reduce(function(x,y){return y.nu<x.nu?y:x;}), z=ep.reduce(function(x,y){return y.nu>x.nu?y:x;});
+    if(z.nu>a.nu){ var h2=q*(z.v-a.v)/((z.nu-a.nu)*1e14);
+      html+="<br><span style=\"font-size:13px\">Na mão, com "+a.nome+" e "+z.nome+": h = q·("+dec(z.v,2)+" − "+dec(a.v,2)+") V / ("+dec(z.nu,2)+" − "+dec(a.nu,2)+")×10¹⁴ Hz = "+dec(h2/1e-34,2)+" × 10<sup>−34</sup> J·s</span>"; }
+  }
   if(el.__h!==html){el.innerHTML=html; el.__h=html;}
 }
 
@@ -750,7 +847,7 @@ function frame(t){
   drawLED(); drawPlanck();
   requestAnimationFrame(frame);
 }
-buildQuiz(); labels(); setLight(false); setLED(0);
+buildQuiz(); buildExp(); labels(); setLight(false); setLED(0);
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(function(){lastKey="";});
 window.addEventListener("resize",function(){lastKey="";});
 requestAnimationFrame(frame);
