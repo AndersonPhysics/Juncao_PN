@@ -18,7 +18,7 @@ Simulador interativo da junção p-n, feito como material de apoio da aula
 
 **Abrir:** https://andersonphysics.github.io/Juncao_PN/atividades.pdf
 
-O roteiro tem duas partes. A primeira usa este simulador (três exercícios). A segunda é o **Planck LED Lab**: medir a constante de Planck com LEDs e um Arduino, numa montagem manual (potenciômetro) ou automática (PWM + filtro RC), com três perguntas. Os códigos, com lacunas para completar, estão em [`arduino/`](arduino/):
+O roteiro tem duas partes. A primeira usa este simulador (dois exercícios). A segunda é o **Planck LED Lab**: medir a constante de Planck com LEDs e um Arduino, numa montagem manual (potenciômetro) ou automática (PWM + filtro RC), com três perguntas. Os códigos, com lacunas para completar, estão em [`arduino/`](arduino/):
 
 - [`planck_A_manual.ino`](https://andersonphysics.github.io/Juncao_PN/arduino/planck_A_manual.ino) (montagem A)
 - [`planck_B_automatica.ino`](https://andersonphysics.github.io/Juncao_PN/arduino/planck_B_automatica.ino) (montagem B)
